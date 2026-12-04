@@ -122,6 +122,33 @@ class TestBraces:
         ['_\\{_\\,}_\\', ['_{_,}_\\'], ['_\\{_\\,}_\\']]
     ]
 
+    @pytest.mark.parametrize('group, expected', [
+        ('{1..1}', '1'),
+        ('{a}', '{a}'),
+        ('{}', '{}'),
+    ])
+    @pytest.mark.parametrize('binary', [False, True])
+    def test_many_adjacent_groups(self, group, expected, binary):
+        """Adjacent groups need no Python frame for every parsed part."""
+
+        pattern = group * 1200
+        result = expected * 1200
+        if binary:
+            pattern = pattern.encode('ascii')
+            result = result.encode('ascii')
+        self.assert_equal(bracex.expand(pattern), [result])
+
+    def test_many_adjacent_groups_with_alternatives(self):
+        """Keep Cartesian product order and empty alternatives in a flat word."""
+
+        prefix = '{1..1}' * 1200
+        self.assert_equal(
+            list(bracex.iexpand(prefix + '{a,b}{,c}')),
+            ['1' * 1200 + suffix for suffix in ('a', 'ac', 'b', 'bc')]
+        )
+        with pytest.raises(bracex.ExpansionLimitException):
+            bracex.expand(prefix + '{a,b}{,c}', limit=3)
+
     @staticmethod
     def eval_str_esc(string):
         r"""Evaluate buffer as a string buffer counting things like \\ as \."""
