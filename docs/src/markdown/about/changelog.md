@@ -1,5 +1,9 @@
 # Changes
 
+## Unreleased
+
+-   **FIX**: Avoid generator recursion when combining many adjacent brace groups.
+
 ## 3.2.4
 
 -   **FIX**: Keep numeric sequences literal, like Bash, when the distance between the start and end doesn't fit in a
