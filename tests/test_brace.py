@@ -161,6 +161,14 @@ class TestBraces:
         with pytest.raises(bracex.ExpansionLimitException):
             bracex.expand(pattern, limit=4)
 
+    def test_many_alternatives_in_list(self):
+        """Joining the alternatives of a long comma list needs no Python frame for every alternative."""
+
+        pattern = '{' + ','.join(['a', '{1..1}', 'b{c,d}'] * 1200) + '}'
+        self.assert_equal(bracex.expand(pattern, limit=0), ['a', '1', 'bc', 'bd'] * 1200)
+        with pytest.raises(bracex.ExpansionLimitException):
+            bracex.expand(pattern, limit=4799)
+
     @staticmethod
     def eval_str_esc(string):
         r"""Evaluate buffer as a string buffer counting things like \\ as \."""

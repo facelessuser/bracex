@@ -2,7 +2,7 @@
 
 ## Unreleased
 
--   **FIX**: Avoid generator recursion when combining many adjacent brace groups.
+-   **FIX**: Avoid recursion errors on patterns with many adjacent brace groups or long comma lists.
 
 ## 3.2.4
 

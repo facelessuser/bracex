@@ -490,22 +490,22 @@ class ExpandBrace:
                         return temp, self.account(math.prod(counts, start=1)), False
 
                     # Format return for a sequence
-                    fin = iter([])  # type: Iterator[str]
+                    fin = []  # type: list[Any]
                     start = 0
                     l = len(result)
                     for e, x in enumerate(result):
                         if not isinstance(x, str):
                             if e != start:
-                                fin = self.chain(fin, result[start:e])
+                                fin.append(result[start:e])
                             if isinstance(x, list):
-                                temp = self.squash(*([y] if isinstance(y, str) else y for y in x))
-                                fin = self.chain(fin, temp)
+                                fin.append(self.squash(*([y] if isinstance(y, str) else y for y in x)))
                             else:
-                                fin = self.chain(fin, result[e])
+                                fin.append(x)
                             start = e + 1
                     if start < l:
-                        fin = self.chain(fin, result[start:])
-                    return fin, self.account(sum(counts)), True
+                        fin.append(result[start:])
+                    # Chain once: chaining piece by piece would nest a generator for every alternative.
+                    return self.chain(*fin), self.account(sum(counts)), True
 
                 elif c == ',':
                     # Must be the first element in the list.
