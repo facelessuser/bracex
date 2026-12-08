@@ -303,16 +303,16 @@ class ExpandBrace:
             return c
         return c + escaped if self.keep_escapes else escaped
 
-    def squash(self, a: Iterable[str], b: Iterable[str]) -> Iterator[str]:
+    def squash(self, *iterables: Iterable[str]) -> Iterator[str]:
         """
-        Returns a generator that squashes two iterables into one.
+        Returns a generator that squashes iterables into one.
 
         ```
         ['this', 'that'], [[' and', ' or']] => ['this and', 'this or', 'that and', 'that or']
         ```
         """
 
-        for x in itertools.product(a, b):
+        for x in itertools.product(*iterables):
             if all(i is EMPTY for i in x):
                 yield EMPTY
             else:
@@ -482,10 +482,11 @@ class ExpandBrace:
                     # Sequence is not valid
                     if not has_comma:
                         count = 1
-                        temp = iter(['{'])
-                        for r in self.flatten(result):
-                            temp = self.squash(temp, [r] if isinstance(r, str) else r)
-                        temp = self.squash(temp, ['}'])
+                        temp = self.squash(
+                            ['{'],
+                            *([r] if isinstance(r, str) else r for r in self.flatten(result)),
+                            ['}']
+                        )
                         return temp, self.account(math.prod(counts, start=1)), False
 
                     # Format return for a sequence
@@ -497,9 +498,7 @@ class ExpandBrace:
                             if e != start:
                                 fin = self.chain(fin, result[start:e])
                             if isinstance(x, list):
-                                temp = iter([EMPTY])
-                                for y in x:
-                                    temp = self.squash(temp, [y] if isinstance(y, str) else y)
+                                temp = self.squash(*([y] if isinstance(y, str) else y for y in x))
                                 fin = self.chain(fin, temp)
                             else:
                                 fin = self.chain(fin, result[e])
@@ -538,14 +537,11 @@ class ExpandBrace:
             result.append(EMPTY)
 
         # Sequence is not valid
-        temp2 = iter(['{'])  # type: Iterator[str]
-        l = len(result)
+        parts = []  # type: list[Iterable[str]]
         for e, slot in enumerate(result):
-            member = iter([',' if e else ''])  # type: Iterator[str]
-            for r in self.flatten([slot]):
-                member = self.squash(member, [r] if isinstance(r, str) else r)
-            temp2 = self.squash(temp2, member)
-        return temp2, self.account(math.prod(counts, start=1)), False
+            parts.append([',' if e else ''])
+            parts.extend([r] if isinstance(r, str) else r for r in self.flatten([slot]))
+        return self.squash(['{'], *parts), self.account(math.prod(counts, start=1)), False
 
     def get_range(self, i: StringIter) -> tuple[Iterator[str] | None, int]:
         """
@@ -665,9 +661,7 @@ class ExpandBrace:
         finally:
             self.expanding = expanding
 
-        results = iter([EMPTY])  # type: Iterator[str]
-        for v in values:
-            results = self.squash(results, [v] if isinstance(v, str) else v)
+        results = self.squash(*([v] if isinstance(v, str) else v for v in values))
         return results, count
 
     def expand_str(self, string: str) -> Iterator[str]:
@@ -677,9 +671,7 @@ class ExpandBrace:
         values, _, _ = self.get_literals(next(i), i, 0)
 
         # Squash the nested list by calculating the combinations
-        results = iter([EMPTY])  # type: Iterator[str]
-        for v in values:
-            results = self.squash(results, [v] if isinstance(v, str) else v)
+        results = self.squash(*([v] if isinstance(v, str) else v for v in values))
         return results
 
     def expand(self, string: str) -> Iterator[str]:
