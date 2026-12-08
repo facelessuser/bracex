@@ -149,6 +149,18 @@ class TestBraces:
         with pytest.raises(bracex.ExpansionLimitException):
             bracex.expand(prefix + '{a,b}{,c}', limit=3)
 
+    def test_many_adjacent_groups_in_slot(self):
+        """Adjacent groups inside a group's slot need no Python frame for every parsed part either."""
+
+        prefix = '{1..1}' * 1200
+        pattern = '{' + prefix + '{a,b}{,c},d}'
+        self.assert_equal(
+            bracex.expand(pattern),
+            ['1' * 1200 + suffix for suffix in ('a', 'ac', 'b', 'bc')] + ['d']
+        )
+        with pytest.raises(bracex.ExpansionLimitException):
+            bracex.expand(pattern, limit=4)
+
     @staticmethod
     def eval_str_esc(string):
         r"""Evaluate buffer as a string buffer counting things like \\ as \."""

@@ -498,9 +498,7 @@ class ExpandBrace:
                             if e != start:
                                 fin = self.chain(fin, result[start:e])
                             if isinstance(x, list):
-                                temp = iter([EMPTY])
-                                for y in x:
-                                    temp = self.squash(temp, [y] if isinstance(y, str) else y)
+                                temp = self.squash(*([y] if isinstance(y, str) else y for y in x))
                                 fin = self.chain(fin, temp)
                             else:
                                 fin = self.chain(fin, result[e])
