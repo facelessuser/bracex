@@ -103,7 +103,7 @@ class StringIter:
         self._string = string
         self._index = 0
         self._last_seq = string.rfind('..')
-        self.scan_memo = {}  # type: dict[int, tuple[int, bool]]
+        self.scan_memo: dict[int, tuple[int, bool]] = {}
 
     def __iter__(self) -> "StringIter":  # pragma: no cover
         """Iterate."""
@@ -237,7 +237,7 @@ class ExpandBrace:
                 return result
 
         # Open nested groups as `[start, found a separator, is a sequence]`, and `None` for a `${`.
-        stack = []  # type: list[list[Any] | None]
+        stack: list[list[Any] | None] = []
         found = False  # A top level comma or `..` has been found, which allows a top level `}` to end the group.
         is_seq = False
         size = len(string)
@@ -347,7 +347,7 @@ class ExpandBrace:
         Also gather chars between braces and commas within a group (is_expanding).
         """
 
-        result = []  # type: list[str | Iterator[str]]
+        result: list[str | Iterator[str]] = []
         word_start = 0
         is_dollar = False
         dollar_depth = 0
@@ -430,7 +430,7 @@ class ExpandBrace:
         It will basically crawl to the end or find a valid series.
         """
 
-        result = []  # type: list[str | Iterator[str] | Iterable[str | Iterator[str]]]
+        result: list[str | Iterator[str] | Iterable[str | Iterator[str]]] = []
         group_start = i.index - 1  # Index of the first character within the group.
         release = self.set_expanding()
         has_comma = False  # Used to indicate validity of group (`{1..2}` are an exception).
@@ -491,7 +491,7 @@ class ExpandBrace:
                         return temp, self.account(math.prod(counts, start=1)), False
 
                     # Format return for a sequence
-                    fin = []  # type: list[Any]
+                    fin: list[Any] = []
                     start = 0
                     l = len(result)
                     for e, x in enumerate(result):
@@ -538,7 +538,7 @@ class ExpandBrace:
             result.append(EMPTY)
 
         # Sequence is not valid
-        parts = []  # type: list[Iterable[str]]
+        parts: list[Iterable[str]] = []
         for e, slot in enumerate(result):
             parts.append([',' if e else ''])
             parts.extend([r] if isinstance(r, str) else r for r in self.flatten([slot]))
