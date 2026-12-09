@@ -383,7 +383,8 @@ class ExpandBrace:
                         if expanded:
                             # Bash expands each postamble as a new word.
                             word_start = i.index
-                        count *= scount
+                        # The product never shrinks, so stop as soon as it passes the limit.
+                        count = self.account(count * scount)
                         result.append(seq)
                     except StopIteration:
                         # There are no characters after `{`
@@ -419,7 +420,7 @@ class ExpandBrace:
             if literal:
                 result.append(literal)
 
-        return result, self.account(count), has_seq
+        return result, count, has_seq
 
     def get_sequence(self, c: str, i: StringIter, depth: int, word_start: int) -> tuple[Iterator[str], int, bool]:
         """

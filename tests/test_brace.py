@@ -13,6 +13,7 @@ import ast
 import re
 import subprocess
 import textwrap
+from unittest import mock
 
 RE_REMOVE = re.compile(r'^\[|\]$')
 BRE_REMOVE = re.compile(br'^\[|\]$')
@@ -168,6 +169,17 @@ class TestBraces:
         self.assert_equal(bracex.expand(pattern, limit=0), ['a', '1', 'bc', 'bd'] * 1200)
         with pytest.raises(bracex.ExpansionLimitException):
             bracex.expand(pattern, limit=4799)
+
+    def test_limit_stops_parsing_adjacent_groups(self):
+        """The limit is raised by the group that exceeds it, without parsing the groups that follow."""
+
+        get_sequence = bracex.ExpandBrace.get_sequence
+        with mock.patch.object(bracex.ExpandBrace, 'get_sequence', autospec=True, side_effect=get_sequence) as spy:
+            with pytest.raises(bracex.ExpansionLimitException):
+                bracex.expand('{a,b}' * 100, limit=100)
+
+        # `2 ** 7` is the first product over the limit.
+        assert spy.call_count == 7
 
     @staticmethod
     def eval_str_esc(string):
