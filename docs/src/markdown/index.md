@@ -106,7 +106,7 @@ $ pip install bracex
 def expand(string, keep_escapes=False, limit=1000):
 ```
 
-`expand` accepts a string and returns a list of expanded strings. It expansions are all empty, an empty array will be
+`expand` accepts a string and returns a list of expanded strings. If expansions are all empty, an empty array will be
 returned. If it is desired to always at least have an empty string, `return_empty` can be enabled to always return
 at least `[""]`.
 
@@ -119,6 +119,11 @@ the escapes without stripping them out.
 
 By default, brace expansion growth is limited to `1000`. This limit can be configured via the `limit` option. If you
 would like to remove the limit option, you simply set `limit` to `0`.
+
+The limit is checked while the pattern is parsed, so the exception is raised before any results are returned. Empty
+expansions count toward the limit even though they are not returned: `{,}{,}` counts as four expansions. An empty slot
+can still produce a result when it is paired with something else, as in `x{,}`, and empty combinations have to be
+generated before they can be discarded.
 
 ### `iexpand()`
 
