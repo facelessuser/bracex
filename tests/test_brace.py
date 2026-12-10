@@ -327,6 +327,27 @@ class TestMisc(unittest.TestCase):
         finally:
             EB.get_sequence = original
 
+    def test_sequence_like_groups_scan_is_not_quadratic(self):
+        """
+        Looking ahead from each `{` for the end of its group must not walk the rest of the pattern every time.
+
+        Each `{x..` here is a sequence-like group that Bash abandons, so parsing resumes right after its `{`.
+        """
+
+        class CountingStr(str):
+            """String that counts how often it is indexed (the scan walks the pattern by index)."""
+
+            count = 0
+
+            def __getitem__(self, key):
+                CountingStr.count += 1
+                return super().__getitem__(key)
+
+        pattern = CountingStr('{x..' * 1000 + '}' * 1000)
+        self.assertEqual(bracex.expand(pattern), [pattern])
+        # About `len(pattern) ** 2 / 8` (3,000,000) on a quadratic build.
+        self.assertLess(CountingStr.count, 10 * len(pattern))
+
     def test_empty_return(self):
         """Return at least `[""]` if there are no expansions."""
 
