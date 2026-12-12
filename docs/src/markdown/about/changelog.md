@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+-   **NEW**: Require Python 3.11.5 or newer, as earlier 3.11 releases have broken possessive quantifiers.
+-   **FIX**: Avoid catastrophic backtracking when a brace group contains long runs of zeros that look like a numeric
+    range but are not one.
 -   **FIX**: Avoid recursion errors on patterns with many adjacent brace groups or long comma lists.
 -   **FIX**: Raise the expansion limit exception as soon as adjacent brace groups exceed the limit, without parsing the
     rest of them.

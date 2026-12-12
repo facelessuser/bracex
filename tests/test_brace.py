@@ -13,6 +13,7 @@ import ast
 import re
 import subprocess
 import textwrap
+import time
 from unittest import mock
 
 RE_REMOVE = re.compile(r'^\[|\]$')
@@ -632,3 +633,12 @@ class TestExpansionLimit(unittest.TestCase):
 
         cp = subprocess.run([sys.executable, "-c", code], capture_output=True, timeout=60)
         assert cp.returncode == 0, f"interpreter crashed: returncode={cp.returncode}"
+
+    def test_zero_padded_range_does_not_backtrack(self):
+        """Long runs of zeros in a failing range must not cause catastrophic backtracking."""
+
+        zeros = '0' * 2000
+        pattern = '{' + zeros + '..' + zeros + '..' + zeros + 'x}'
+        start = time.perf_counter()
+        self.assertEqual(bracex.expand(pattern), [pattern])
+        self.assertLess(time.perf_counter() - start, 1.0)
