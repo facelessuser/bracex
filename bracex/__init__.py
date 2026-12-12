@@ -98,14 +98,20 @@ def iexpand(
 class StringIter:
     """Preprocess replace tokens."""
 
-    def __init__(self, string: str) -> None:
-        """Initialize."""
+    def __init__(self, string: str, parent: StringIter | None = None, start: int = 0) -> None:
+        """
+        Initialize.
+
+        If `string` is a piece of the string in `parent`, beginning at `start`, the parent's tables are shared.
+        """
 
         self._string = string
         self._index = 0
         self._last_seq = string.rfind('..')
-        self._scan_table: tuple[array[int], array[int], array[int]] | None = None
-        self._seq_table: array[int] | None = None
+        # Where this string begins in the string that the tables were built for.
+        self.offset: int = parent.offset + start if parent else 0
+        self._scan_table: tuple[array[int], array[int], array[int]] | None = parent.scan_table if parent else None
+        self._seq_table: array[int] | None = parent.seq_table if parent else None
 
     def __iter__(self) -> "StringIter":  # pragma: no cover
         """Iterate."""
@@ -308,15 +314,19 @@ class ExpandBrace:
         """
 
         sep, comma, end = i.scan_table
+        # The tables may be for a longer string that this one is a piece of, so ignore anything past the end.
+        offset = i.offset
+        limit = offset + len(i.string)
+        index += offset
         first_sep = sep[index]
-        if first_sep == -1 or (bounded and end[index] != -1 and end[index] < first_sep):
+        if first_sep == -1 or first_sep >= limit or (bounded and end[index] != -1 and end[index] < first_sep):
             return -1, False
         # Once a separator is found, the next top level `}` ends the group.
         close = end[first_sep]
-        if close == -1:
+        if close == -1 or close >= limit:
             return -1, False
         # It is only a sequence candidate if no top level comma comes before the `}`.
-        return close, comma[first_sep] == -1 or comma[first_sep] > close
+        return close - offset, comma[first_sep] == -1 or comma[first_sep] > close
 
     def looks_like_sequence(self, i: StringIter, start: int, end: int) -> bool:
         """
@@ -327,8 +337,8 @@ class ExpandBrace:
         """
 
         string = i.string
-        index = i.seq_table[start]
-        if index == -1 or index >= end or index == start or string[start] == '.':
+        index = i.seq_table[start + i.offset] - i.offset
+        if index < 0 or index >= end or index == start or string[start] == '.':
             return False
         # Match within the group without slicing it, so the check doesn't depend on the length of the group.
         left = RE_SEQ_TERM.match(string, start, end + 1)
@@ -509,7 +519,7 @@ class ExpandBrace:
                 i.rewind(i.index - group_start)
                 return iter(['{']), 1, False
             # Nested groups are confined to their slot, so expand what follows the `{` on its own.
-            sub, scount = self.expand_isolated(i.string[group_start:end + 1])
+            sub, scount = self.expand_isolated(i, group_start, end + 1)
             i.advance(end + 1 - i.index)
             return self.squash(iter(['{']), sub), scount, False
 
@@ -699,13 +709,13 @@ class ExpandBrace:
             r = range(first, last - 1, -inc)
         return (alpha[i] for i in r), count
 
-    def expand_isolated(self, string: str) -> tuple[Iterator[str], int]:
-        """Expand a piece of text on its own, as though it were not inside a group."""
+    def expand_isolated(self, parent: StringIter, start: int, end: int) -> tuple[Iterator[str], int]:
+        """Expand a piece of the parent's text on its own, as though it were not inside a group."""
 
         expanding = self.expanding
         self.expanding = False
         try:
-            i = StringIter(string)
+            i = StringIter(parent.string[start:end], parent, start)
             values, count, _ = self.get_literals(next(i), i, 0)
         finally:
             self.expanding = expanding

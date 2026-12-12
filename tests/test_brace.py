@@ -348,6 +348,16 @@ class TestMisc(unittest.TestCase):
         # About `len(pattern) ** 2 / 8` (3,000,000) on a quadratic build.
         self.assertLess(CountingStr.count, 10 * len(pattern))
 
+    def test_isolated_groups_share_scan_tables(self):
+        """Nested groups that are expanded on their own must not build the lookup tables again."""
+
+        for depth in (1, 30):
+            with self.subTest(depth=depth):
+                pattern = '{q,{x..' * depth + '-' + '}}' * depth
+                with mock.patch.object(bracex, 'array', wraps=bracex.array) as tables:
+                    self.assertEqual(len(bracex.expand(pattern)), depth + 1)
+                self.assertEqual(tables.call_count, 5)
+
     def test_empty_return(self):
         """Return at least `[""]` if there are no expansions."""
 
