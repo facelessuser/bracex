@@ -5,6 +5,7 @@
 -   **FIX**: Avoid recursion errors on patterns with many adjacent brace groups or long comma lists.
 -   **FIX**: Raise the expansion limit exception as soon as adjacent brace groups exceed the limit, without parsing the
     rest of them.
+-   **FIX**: Avoid quadratic parse time on long patterns with many sequence-like groups, such as `{x..` repeated.
 
 ## 3.2.4
 
