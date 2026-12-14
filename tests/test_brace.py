@@ -351,12 +351,26 @@ class TestMisc(unittest.TestCase):
     def test_isolated_groups_share_scan_tables(self):
         """Nested groups that are expanded on their own must not build the lookup tables again."""
 
+        class RecordingIter(bracex.StringIter):
+            """String iterator that records every instance."""
+
+            created = []
+
+            def __init__(self, *args, **kwargs):
+                super().__init__(*args, **kwargs)
+                self.created.append(self)
+
         for depth in (1, 30):
             with self.subTest(depth=depth):
+                RecordingIter.created.clear()
                 pattern = '{q,{x..' * depth + '-' + '}}' * depth
-                with mock.patch.object(bracex, 'array', wraps=bracex.array) as tables:
+                with mock.patch.object(bracex, 'StringIter', RecordingIter):
                     self.assertEqual(len(bracex.expand(pattern)), depth + 1)
-                self.assertEqual(tables.call_count, 5)
+                root, *nested = RecordingIter.created
+                self.assertTrue(nested)
+                for i in nested:
+                    self.assertIs(i.scan_table, root.scan_table)
+                    self.assertIs(i.seq_table, root.seq_table)
 
     def test_empty_return(self):
         """Return at least `[""]` if there are no expansions."""

@@ -19,7 +19,6 @@ CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFT
 IN THE SOFTWARE.
 """
 from __future__ import annotations
-from array import array
 import itertools
 import math
 import re
@@ -110,8 +109,8 @@ class StringIter:
         self._last_seq = string.rfind('..')
         # Where this string begins in the string that the tables were built for.
         self.offset: int = parent.offset + start if parent else 0
-        self._scan_table: tuple[array[int], array[int], array[int]] | None = parent.scan_table if parent else None
-        self._seq_table: array[int] | None = parent.seq_table if parent else None
+        self._scan_table: tuple[list[int], list[int], list[int]] | None = parent.scan_table if parent else None
+        self._seq_table: list[int] | None = parent.seq_table if parent else None
 
     def __iter__(self) -> "StringIter":  # pragma: no cover
         """Iterate."""
@@ -144,7 +143,7 @@ class StringIter:
         return self._last_seq
 
     @property
-    def scan_table(self) -> tuple[array[int], array[int], array[int]]:
+    def scan_table(self) -> tuple[list[int], list[int], list[int]]:
         """
         Get, for every index, the first top level separator, comma, and `}` from that index on (or -1 if none).
 
@@ -161,7 +160,7 @@ class StringIter:
             size = len(string)
 
             # Find the `}` that closes each `{` and `${` (stored at the index of `{` or `$`).
-            close = array('q', [-1]) * size
+            close = [-1] * size
             stack: list[int] = []
             index = 0
             while index < size:
@@ -178,9 +177,9 @@ class StringIter:
                 index += 1
 
             # Walk backwards, so the answer for the index after a character, or after a group, is already known.
-            sep = array('q', [-1]) * (size + 1)
-            comma = array('q', [-1]) * (size + 1)
-            end = array('q', [-1]) * (size + 1)
+            sep = [-1] * (size + 1)
+            comma = [-1] * (size + 1)
+            end = [-1] * (size + 1)
             for index in range(size - 1, -1, -1):
                 c = string[index]
                 if c == '\\':
@@ -204,13 +203,13 @@ class StringIter:
         return self._scan_table
 
     @property
-    def seq_table(self) -> array[int]:
+    def seq_table(self) -> list[int]:
         """Get, for every index, the index of the first `..` from that index on (or -1 if there is none)."""
 
         if self._seq_table is None:
             string = self._string
             size = len(string)
-            seq_table = array('q', [-1]) * (size + 1)
+            seq_table = [-1] * (size + 1)
             for index in range(size - 2, -1, -1):
                 seq_table[index] = index if string.startswith('..', index) else seq_table[index + 1]
             self._seq_table = seq_table
