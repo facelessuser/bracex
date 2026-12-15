@@ -402,6 +402,14 @@ class TestMisc(unittest.TestCase):
 
         self.assertEqual(bracex.expand('{,,,}', return_empty=True), [''])
 
+    def test_adjacent_empty_groups(self):
+        """Adjacent groups of only empty alternatives produce nothing, but keep text around them."""
+
+        self.assertEqual(bracex.expand('{,}{,}'), [])
+        self.assertEqual(bracex.expand('{,}{,}', return_empty=True), [''])
+        self.assertEqual(bracex.expand('a{,}{,}'), ['a'] * 4)
+        self.assertEqual(bracex.expand('{,}{,}b'), ['b'] * 4)
+
 
 class TestExpansionLimit(unittest.TestCase):
     """Test brace expansion limit."""
