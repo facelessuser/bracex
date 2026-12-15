@@ -369,6 +369,11 @@ class ExpandBrace:
         ```
         """
 
+        # A single input never needs replaying. Avoid pooling it before the first yield.
+        if len(iterables) == 1:
+            yield from iterables[0]
+            return
+
         for x in itertools.product(*iterables):
             if all(i is EMPTY for i in x):
                 yield EMPTY

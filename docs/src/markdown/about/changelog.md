@@ -1,5 +1,9 @@
 # Changes
 
+## Unreleased
+
+-   **FIX**: Let `iexpand` yield values from a single range without first formatting the entire range.
+
 ## 3.3
 
 -   **NEW**: Require Python 3.11.5 or newer, as earlier 3.11 releases have broken possessive quantifiers.

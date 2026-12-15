@@ -171,6 +171,23 @@ class TestBraces:
         with pytest.raises(bracex.ExpansionLimitException):
             bracex.expand(pattern, limit=4799)
 
+    def test_single_range_is_lazy(self):
+        """Requesting one expansion should only format one range value."""
+
+        formatted = []
+        format_values = bracex.ExpandBrace.format_values
+
+        def track_values(self, values, padding):
+            for value in format_values(self, values, padding):
+                formatted.append(value)
+                yield value
+
+        with mock.patch.object(bracex.ExpandBrace, 'format_values', track_values):
+            results = bracex.iexpand('{01..03}')
+            assert next(results) == '01'
+            assert formatted == ['01']
+            assert list(results) == ['02', '03']
+
     def test_limit_stops_parsing_adjacent_groups(self):
         """The limit is raised by the group that exceeds it, without parsing the groups that follow."""
 
