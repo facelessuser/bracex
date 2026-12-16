@@ -1,7 +1,9 @@
 # Changes
 
-## 3.3.1
+## 3.4
 
+-   **NEW**: Don't expand braces nested inside `${...}`, such as `${x:-{a,b}}`. Like Bash, `${` inhibits brace
+    expansion until its closing `}`.
 -   **FIX**: `iexpand` no longer formats every value of a group before yielding the first result. A range is
     streamed, even with text or other groups around it, and full expansion is faster.
 
