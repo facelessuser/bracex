@@ -1,5 +1,10 @@
 # Changes
 
+## 3.3.1
+
+-   **FIX**: `iexpand` no longer formats every value of a group before yielding the first result. A range is
+    streamed, even with text or other groups around it, and full expansion is faster.
+
 ## 3.3
 
 -   **NEW**: Require Python 3.11.5 or newer, as earlier 3.11 releases have broken possessive quantifiers.

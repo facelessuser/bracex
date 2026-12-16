@@ -369,11 +369,40 @@ class ExpandBrace:
         ```
         """
 
-        for x in itertools.product(*iterables):
-            if all(i is EMPTY for i in x):
-                yield EMPTY
-            else:
-                yield ''.join(x)
+        # `itertools.product` pools every input before it yields anything. Only inputs that follow one with
+        # several values are replayed, so stream the first input that can have several values and pool only
+        # the inputs after it. Leading single value lists become a fixed prefix.
+        k = 0
+        for it in iterables:
+            if not (isinstance(it, list) and len(it) == 1):
+                break
+            k += 1
+
+        head = [it[0] for it in iterables[:k]]  # type: ignore[index]
+        if k == len(iterables):
+            yield EMPTY if all(v is EMPTY for v in head) else ''.join(head)
+            return
+
+        prefix = ''.join(head)
+        head_empty = all(v is EMPTY for v in head)
+        rest = [list(it) for it in iterables[k + 1:]]
+
+        if all(len(r) == 1 for r in rest):
+            # Everything after the streamed input is a fixed suffix.
+            tail = [r[0] for r in rest]
+            suffix = ''.join(tail)
+            empty = head_empty and all(v is EMPTY for v in tail)
+            for v in iterables[k]:
+                yield EMPTY if empty and v is EMPTY else prefix + v + suffix
+            return
+
+        for v in iterables[k]:
+            empty = head_empty and v is EMPTY
+            for x in itertools.product(*rest):
+                if empty and all(i is EMPTY for i in x):
+                    yield EMPTY
+                else:
+                    yield prefix + v + ''.join(x)
 
     def chain(self, *iterables: Any) -> Iterator[str]:
         """Chain iterables."""
