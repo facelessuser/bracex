@@ -86,7 +86,7 @@ bracex.expand(r'file\{00..10..5}.jpg')
 bracex.expand(r'file\{00..10..5}.jpg', keep_escapes=True)
 ```
 
-Bracex will **not** expand braces in the form of `${...}`:
+Bracex will **not** expand `${...}`, or any braces inside it, as Bash doesn't:
 
 ```py play
 bracex.expand(r'file${a,b,c}.jpg')

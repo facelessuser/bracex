@@ -453,7 +453,8 @@ class ExpandBrace:
                 elif c == '\\':
                     literal += self.get_escape(c, i)
 
-                elif (ignore_brace and c == '{') or (dollar_depth and c == '}'):
+                elif ((ignore_brace or dollar_depth) and c == '{') or (dollar_depth and c == '}'):
+                    # Like Bash, `${` inhibits brace expansion until its closing `}`, so braces inside it are text.
                     literal += c
                     dollar_depth += 1 if c == '{' else -1
 
