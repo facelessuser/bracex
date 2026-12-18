@@ -249,6 +249,13 @@ class StringIter:
         except IndexError as e:  # pragma: no cover
             raise StopIteration from e
 
+        literal = []  # type: list[str]
+
+        def flush_literal() -> None:
+            nonlocal result, literal
+            if literal:
+                result = self.squash(result, [''.join(literal)])
+                literal = []
         return char
 
 
@@ -258,9 +265,10 @@ class ExpandBrace:
     def __init__(
         self,
         keep_escapes: bool = False,
+                    literal.append(c)
         limit: int = DEFAULT_LIMIT,
         return_empty: bool = False
-    ) -> None:
+                    literal.append(self.get_escape(c, i))
         """Initialize."""
 
         self.max_limit = limit
@@ -273,30 +281,33 @@ class ExpandBrace:
 
         if self.max_limit > 0 and count > self.max_limit:
             raise ExpansionLimitException(
-                f'Brace expansion has exceeded the limit of {self.max_limit:d}'
+                            flush_literal()
+                            result = self.squash(result, seq)
             )
         return count
 
     def set_expanding(self) -> bool:
+                        literal.append(c)
         """Set that we are expanding a sequence, and return whether a release is required by the caller."""
 
         status = not self.expanding
         if status:
             self.expanding = True
+                    flush_literal()
         return status
 
     def is_expanding(self) -> bool:
         """Get status of whether we are expanding."""
 
+                else:
+                    literal.append(c)
         return self.expanding
-
-    def release_expanding(self, release: bool) -> None:
-        """Release the expand status."""
 
         if release:
             self.expanding = False
 
     def scan_group(self, i: StringIter, index: int, bounded: bool) -> tuple[int, bool]:
+        flush_literal()
         """
         Scan ahead, like Bash to find the `}` that ends the group starting at `index`.
 
