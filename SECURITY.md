@@ -20,6 +20,19 @@ Example
 8.1.3
 ```
 
+## What Is Not Considered a Vulnerability
+
+Brace expansion is recursive by nature, and Bracex intentionally uses a recursive parser. Deeply nested patterns, such
+as `'{' * 10000`, will exceed Python's recursion limit and raise a `RecursionError`. This is expected behavior: the
+recursion limit is the safeguard against stack overflow, and the exception can be caught like any other. Applications
+that expand untrusted patterns should be prepared to handle it.
+
+Crashes that require raising Python's recursion limit, or running on threads with a small stack (such as the default
+on musl/Alpine) without lowering the recursion limit to match, are considered a configuration issue and not a
+vulnerability in Bracex.
+
+Recursion errors that are not caused by deeply nested braces may still be a bug and are worth reporting.
+
 ## Create Security Vulnerability Report
 
 If you have found a security vulnerability, you can create a draft "security advisory" on the GitHub repository,
