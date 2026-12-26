@@ -4,6 +4,7 @@
 
 -   **NEW**: Don't expand braces nested inside `${...}`, such as `${x:-{a,b}}`. Like Bash, `${` inhibits brace
     expansion until its closing `}`.
+-   **FIX**: `python -m bracex` exits without a traceback if the consumer closes its output pipe early.
 -   **FIX**: `iexpand` no longer formats every value of a group before yielding the first result. A range is
     streamed, even with text or other groups around it, and full expansion is faster.
 

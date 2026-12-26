@@ -1,4 +1,7 @@
 """Test command module and argument handling."""
+import os
+import subprocess
+import sys
 import pytest
 from bracex.__main__ import main
 from bracex import __version__
@@ -93,3 +96,27 @@ def test_excess_args_is_considered_an_error(capsys):
     assert capture.out == ""
     assert capture.err.find("error: unrecognized arguments") > 0
     assert exinfo.value.code > 0
+
+
+@pytest.mark.parametrize('args', [
+    ('frame-{1..3}.txt',),
+    ('frame-{1..3000}.txt',),
+    ('--version',),
+])
+def test_cli_closed_stdout_pipe(args):
+    """Stop quietly when the output pipe has no reader, even if output was buffered."""
+
+    reader, writer = os.pipe()
+    os.close(reader)
+    try:
+        result = subprocess.run(
+            [sys.executable, '-m', 'bracex', *args],
+            stdout=writer,
+            stderr=subprocess.PIPE,
+            check=False,
+            timeout=5
+        )
+    finally:
+        os.close(writer)
+    assert result.returncode == 1
+    assert result.stderr == b''
