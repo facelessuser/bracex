@@ -21,6 +21,8 @@ IN THE SOFTWARE.
 """
 from __future__ import annotations
 import argparse
+import os
+import sys
 import bracex
 
 
@@ -63,5 +65,16 @@ def main(argv: list[str] | None = None) -> None:
     raise SystemExit(0)
 
 
-if __name__ == '__main__':
-    main()  # pragma: no cover
+if __name__ == '__main__':  # pragma: no cover
+    try:
+        try:
+            main()
+        except SystemExit:
+            # Catch any error flushing buffered output before interpreter shutdown.
+            sys.stdout.flush()
+            raise
+    except BrokenPipeError:
+        # Redirect stdout so interpreter shutdown does not report the same error again.
+        with open(os.devnull, 'wb') as devnull:
+            os.dup2(devnull.fileno(), sys.stdout.fileno())
+        raise SystemExit(1) from None
