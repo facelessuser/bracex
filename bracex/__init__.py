@@ -658,7 +658,7 @@ class ExpandBrace:
         """Get padding adjusting for negative values."""
 
         for value in values:
-            yield "{:0{pad}d}".format(value, pad=padding) if padding else str(value)
+            yield str(value).zfill(padding) if padding else str(value)
 
     def get_int_range(self, m: re.Match[str]) -> tuple[Iterator[str], int]:
         """Get an integer range between start and end and increments of increment."""
