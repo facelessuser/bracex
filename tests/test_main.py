@@ -93,3 +93,23 @@ def test_excess_args_is_considered_an_error(capsys):
     assert capture.out == ""
     assert capture.err.find("error: unrecognized arguments") > 0
     assert exinfo.value.code > 0
+
+
+def test_broken_pipe_exits_quietly(monkeypatch):
+    """Test that a downstream reader closing the pipe is not an error."""
+    import sys
+
+    class BrokenPipe:
+        def write(self, text):
+            raise BrokenPipeError
+
+        def flush(self):
+            raise BrokenPipeError
+
+        def fileno(self):
+            raise OSError
+
+    monkeypatch.setattr(sys, 'stdout', BrokenPipe())
+    with pytest.raises(SystemExit) as exinfo:
+        main(['{a..c}'])
+    assert exinfo.value.code == 0
