@@ -509,7 +509,7 @@ class ExpandBrace:
 
         return result, count, has_seq
 
-    def get_sequence(self, c: str, i: StringIter, depth: int, word_start: int) -> tuple[Iterator[str], int, bool]:
+    def get_sequence(self, c: str, i: StringIter, depth: int, word_start: int) -> tuple[str | Iterator[str], int, bool]:
         """
         Get the sequence.
 
@@ -542,15 +542,15 @@ class ExpandBrace:
             self.release_expanding(release)
             if self.looks_like_sequence(i, group_start, end):
                 i.advance(end + 1 - i.index)
-                return iter(['{' + self.literal_text(i.string[group_start:end]) + '}']), 1, False
+                return '{' + self.literal_text(i.string[group_start:end]) + '}', 1, False
             if depth == 1:
                 # Continue the current word from just after the `{`.
                 i.rewind(i.index - group_start)
-                return iter(['{']), 1, False
+                return '{', 1, False
             # Nested groups are confined to their slot, so expand what follows the `{` on its own.
             sub, scount = self.expand_isolated(i, group_start, end + 1)
             i.advance(end + 1 - i.index)
-            return self.squash(iter(['{']), sub), scount, False
+            return self.squash(['{'], sub), scount, False
 
         try:
             while True:
@@ -569,10 +569,12 @@ class ExpandBrace:
 
                     # Sequence is not valid
                     if not has_comma:
-                        count = 1
+                        flat = list(self.flatten(result))
+                        if all(isinstance(r, str) for r in flat):
+                            return '{' + ''.join(flat) + '}', 1, False
                         temp = self.squash(
                             ['{'],
-                            *([r] if isinstance(r, str) else r for r in self.flatten(result)),
+                            *([r] if isinstance(r, str) else r for r in flat),
                             ['}']
                         )
                         return temp, self.account(math.prod(counts, start=1)), False
