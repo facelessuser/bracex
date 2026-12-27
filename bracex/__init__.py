@@ -550,6 +550,8 @@ class ExpandBrace:
             # Nested groups are confined to their slot, so expand what follows the `{` on its own.
             sub, scount = self.expand_isolated(i, group_start, end + 1)
             i.advance(end + 1 - i.index)
+            if isinstance(sub, str):
+                return '{' + sub, 1, False
             return self.squash(['{'], sub), scount, False
 
         try:
@@ -627,11 +629,15 @@ class ExpandBrace:
             result.append(EMPTY)
 
         # Sequence is not valid
-        parts: list[Iterable[str]] = []
+        parts: list[str] = []
         for e, slot in enumerate(result):
-            parts.append([',' if e else ''])
-            parts.extend([r] if isinstance(r, str) else r for r in self.flatten([slot]))
-        return self.squash(['{'], *parts), self.account(math.prod(counts, start=1)), False
+            if e:
+                parts.append(',')
+            parts.extend(self.flatten([slot]))
+        if all(isinstance(r, str) for r in parts):
+            return '{' + ''.join(parts), 1, False
+        temp = self.squash(['{'], *([r] if isinstance(r, str) else r for r in parts))
+        return temp, self.account(math.prod(counts, start=1)), False
 
     def get_range(self, i: StringIter) -> tuple[Iterator[str] | None, int]:
         """
@@ -740,7 +746,7 @@ class ExpandBrace:
             r = range(first, last - 1, -inc)
         return (alpha[i] for i in r), count
 
-    def expand_isolated(self, parent: StringIter, start: int, end: int) -> tuple[Iterator[str], int]:
+    def expand_isolated(self, parent: StringIter, start: int, end: int) -> tuple[str | Iterator[str], int]:
         """Expand a piece of the parent's text on its own, as though it were not inside a group."""
 
         expanding = self.expanding
@@ -750,6 +756,11 @@ class ExpandBrace:
             values, count, _ = self.get_literals(next(i), i, 0)
         finally:
             self.expanding = expanding
+
+        # Keep a single literal value as a string so that `squash` can treat it as a fixed prefix.
+        literals = [v for v in values if isinstance(v, str)]
+        if len(literals) == len(values):
+            return ''.join(literals), 1
 
         results = self.squash(*([v] if isinstance(v, str) else v for v in values))
         return results, count
