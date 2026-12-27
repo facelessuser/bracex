@@ -21,6 +21,8 @@ IN THE SOFTWARE.
 """
 from __future__ import annotations
 import argparse
+import os
+import sys
 import bracex
 
 
@@ -57,8 +59,19 @@ def main(argv: list[str] | None = None) -> None:
 
     args = parser.parse_args(argv)
 
-    for expansion in bracex.iexpand(args.expression, limit=0):
-        print(expansion, end=args.terminator)
+    try:
+        for expansion in bracex.iexpand(args.expression, limit=0):
+            print(expansion, end=args.terminator)
+        sys.stdout.flush()
+    except BrokenPipeError:
+        # The downstream reader (e.g. `head`) closed the pipe; exit quietly
+        # instead of printing a traceback. Redirect stdout to devnull so the
+        # interpreter shutdown flush does not raise again.
+        try:
+            devnull = os.open(os.devnull, os.O_WRONLY)
+            os.dup2(devnull, sys.stdout.fileno())
+        except (OSError, ValueError):
+            pass
 
     raise SystemExit(0)
 

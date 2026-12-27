@@ -6,6 +6,8 @@
     expansion until its closing `}`.
 -   **FIX**: `iexpand` no longer formats every value of a group before yielding the first result. A range is
     streamed, even with text or other groups around it, and full expansion is faster.
+-   **FIX**: The command line interface no longer prints a traceback when the reader of its output closes the pipe
+    early, such as when piping the output to `head`.
 
 ## 3.3
 
