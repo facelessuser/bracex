@@ -1,6 +1,10 @@
 """Test command module and argument handling."""
+import errno
+import os
+import subprocess
+import sys
 import pytest
-from bracex.__main__ import main
+from bracex.__main__ import _is_closed_pipe, _run_cli, main
 from bracex import __version__
 
 
@@ -93,3 +97,87 @@ def test_excess_args_is_considered_an_error(capsys):
     assert capture.out == ""
     assert capture.err.find("error: unrecognized arguments") > 0
     assert exinfo.value.code > 0
+
+
+@pytest.mark.parametrize('args', [
+    ('frame-{1..3}.txt',),
+    ('frame-{1..3000}.txt',),
+    ('--version',),
+])
+def test_cli_closed_stdout_pipe(args):
+    """Stop quietly when the output pipe has no reader, even if output was buffered."""
+
+    reader, writer = os.pipe()
+    os.close(reader)
+    try:
+        result = subprocess.run(
+            [sys.executable, '-m', 'bracex', *args],
+            stdout=writer,
+            stderr=subprocess.PIPE,
+            check=False,
+            timeout=5
+        )
+    finally:
+        os.close(writer)
+    assert result.returncode == 1
+    assert result.stderr == b''
+
+
+@pytest.mark.skipif(os.name != 'posix', reason='requires closing stdout from a POSIX shell')
+@pytest.mark.parametrize(('args', 'code'), [
+    (('frame-{1..3}.txt',), 0),
+    (('--version',), 0),
+    ((), 2),
+])
+def test_cli_without_stdout(args, code):
+    """Keep the normal exit status when the process starts with stdout closed."""
+
+    result = subprocess.run(
+        ['sh', '-c', 'exec "$@" 1>&-', 'sh', sys.executable, '-m', 'bracex', *args],
+        stderr=subprocess.PIPE,
+        check=False,
+        timeout=5
+    )
+    assert result.returncode == code
+    assert b'AttributeError' not in result.stderr
+    if code == 2:
+        assert b'the following arguments are required: expression' in result.stderr
+
+
+
+def test_windows_closed_pipe_error(monkeypatch, tmp_path):
+    """Only treat Windows invalid argument errors on a pipe as closed pipe errors."""
+
+    reader, writer = os.pipe()
+    try:
+        with (tmp_path / 'output.txt').open('wb') as output:
+            with monkeypatch.context() as patch:
+                patch.setattr(sys, 'platform', 'win32')
+                invalid_argument = OSError(errno.EINVAL, 'Invalid argument')
+                is_pipe = _is_closed_pipe(invalid_argument, writer)
+                is_file = _is_closed_pipe(invalid_argument, output.fileno())
+                is_disk_full = _is_closed_pipe(OSError(errno.ENOSPC, 'No space left'), writer)
+    finally:
+        os.close(reader)
+        os.close(writer)
+
+    assert is_pipe
+    assert not is_file
+    assert not is_disk_full
+
+
+
+def test_cli_redirects_broken_pipe_after_flushing(monkeypatch):
+    """Redirect buffered output so a second flush does not fail at shutdown."""
+
+    reader, writer = os.pipe()
+    os.close(reader)
+    with os.fdopen(writer, 'w') as stdout:
+        with monkeypatch.context() as patch:
+            patch.setattr(sys, 'stdout', stdout)
+            patch.setattr(sys, 'argv', ['bracex', 'frame-{1..3}.txt'])
+            with pytest.raises(SystemExit) as exinfo:
+                _run_cli()
+        stdout.flush()
+
+    assert exinfo.value.code == 1

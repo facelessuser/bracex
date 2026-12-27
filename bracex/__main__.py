@@ -21,6 +21,10 @@ IN THE SOFTWARE.
 """
 from __future__ import annotations
 import argparse
+import errno
+import os
+import stat
+import sys
 import bracex
 
 
@@ -63,5 +67,40 @@ def main(argv: list[str] | None = None) -> None:
     raise SystemExit(0)
 
 
-if __name__ == '__main__':
-    main()  # pragma: no cover
+def _is_closed_pipe(error: OSError, fd: int) -> bool:
+    """Recognize a closed output pipe without hiding other I/O errors."""
+
+    if isinstance(error, BrokenPipeError):
+        return True
+    if sys.platform != 'win32' or error.errno != errno.EINVAL:
+        return False
+    # The Windows runtime can report a closed pipe as an invalid argument.
+    try:
+        return stat.S_ISFIFO(os.fstat(fd).st_mode)
+    except OSError:
+        return False
+
+
+def _run_cli() -> None:
+    """Run the command and handle errors writing to its output pipe."""
+
+    stdout = sys.stdout
+    try:
+        try:
+            main()
+        except SystemExit:
+            # Catch any error flushing buffered output before interpreter shutdown.
+            if stdout is not None:
+                stdout.flush()
+            raise
+    except OSError as error:
+        if stdout is None or not _is_closed_pipe(error, stdout.fileno()):
+            raise
+        # Redirect stdout so interpreter shutdown does not report the same error again.
+        with open(os.devnull, 'wb') as devnull:
+            os.dup2(devnull.fileno(), stdout.fileno())
+        raise SystemExit(1) from None
+
+
+if __name__ == '__main__':  # pragma: no cover
+    _run_cli()
