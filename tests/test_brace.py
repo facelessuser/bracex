@@ -190,6 +190,11 @@ class TestBraces:
             ('a{01..03}b', ['a01b', 'a02b', 'a03b']),
             ('{x,a{01..03}b}', ['x', 'a01b', 'a02b', 'a03b']),
             ('{01..03}{a,b}', ['01a', '01b', '02a', '02b', '03a', '03b']),
+            ('{a}{01..03}', ['{a}01', '{a}02', '{a}03']),
+            ('{}{01..03}', ['{}01', '{}02', '{}03']),
+            ('{1..2a}{01..03}', ['{1..2a}01', '{1..2a}02', '{1..2a}03']),
+            ('{x..{01..03}}', ['{x..01}', '{x..02}', '{x..03}']),
+            ('{x,{y..{01..03}}}', ['x', '{y..01}', '{y..02}', '{y..03}']),
         ):
             formatted = []
 
@@ -201,8 +206,14 @@ class TestBraces:
             with mock.patch.object(bracex.ExpandBrace, 'format_values', track_values):
                 results = bracex.iexpand(pattern)
                 first = next(results)
-                assert formatted == ([] if expected[0] == 'x' else ['01'])
-                self.assert_equal([first, *results], expected)
+                if expected[0] == 'x':
+                    assert formatted == []
+                    second = next(results)
+                    assert formatted == ['01']
+                    self.assert_equal([first, second, *results], expected)
+                else:
+                    assert formatted == ['01']
+                    self.assert_equal([first, *results], expected)
 
     def test_limit_stops_parsing_adjacent_groups(self):
         """The limit is raised by the group that exceeds it, without parsing the groups that follow."""
